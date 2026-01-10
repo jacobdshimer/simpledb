@@ -1,6 +1,9 @@
 package file
 
-import "errors"
+import (
+	"encoding/binary"
+	"errors"
+)
 
 var (
 	ExceedsPageBounds = errors.New("data exceeds page bounds")
@@ -10,7 +13,7 @@ type Page struct {
 	data []byte
 }
 
-func NewPage(size int64) *Page {
+func NewPage(size int) *Page {
 	return &Page{make([]byte, size)}
 }
 
@@ -27,6 +30,12 @@ func (p *Page) Write(offset int, data []byte) (int, error) {
 
 	n := copy(p.data[offset:], data)
 	return n, nil
+}
+
+func (p *Page) WriteInt(offset int, data int) (int, error) {
+	lengthBytes := make([]byte, 4)
+	binary.NativeEndian.PutUint32(lengthBytes, uint32(data))
+	return p.Write(offset, lengthBytes)
 }
 
 // Size returns the size of the page

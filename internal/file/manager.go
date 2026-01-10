@@ -8,12 +8,12 @@ import (
 
 type Manager struct {
 	directory string
-	blockSize int64
+	blockSize int
 	openFiles map[string]*os.File
 	mu        sync.Mutex
 }
 
-func NewManager(directory string, blockSize int64) *Manager {
+func NewManager(directory string, blockSize int) *Manager {
 	return &Manager{
 		directory: directory,
 		blockSize: blockSize,
@@ -45,7 +45,7 @@ func (m *Manager) Read(blockID *BlockID, page *Page) (int, error) {
 		return 0, err
 	}
 
-	return f.ReadAt(page.Bytes(), blockID.number*m.blockSize)
+	return f.ReadAt(page.Bytes(), int64(blockID.number*m.blockSize))
 }
 
 // Writes the contents of the page into the file within the BlockID
@@ -58,7 +58,7 @@ func (m *Manager) Write(blockID *BlockID, page *Page) (int, error) {
 		return 0, err
 	}
 
-	return f.WriteAt(page.Bytes(), blockID.number*m.blockSize)
+	return f.WriteAt(page.Bytes(), int64(blockID.number*m.blockSize))
 }
 
 // getFile either retrieves the file from the cache of files or returns a new one after creating it
@@ -85,4 +85,19 @@ func (m *Manager) getFile(filename string) (*os.File, error) {
 	return f, nil
 }
 
-func (m *Manager) BlockSize() int64 { return m.blockSize }
+func (m *Manager) BlockSize() int { return m.blockSize }
+
+// GetIndex retrieves the current index for the file
+func (m *Manager) GetIndex(blockID *BlockID) (int, error) {
+	f, err := m.getFile(blockID.filename)
+	if err != nil {
+		return 0, err
+	}
+
+	fi, err := f.Stat()
+	if err != nil {
+		return 0, err
+	}
+
+	return int(fi.Size() / int64(m.blockSize)), nil
+}
