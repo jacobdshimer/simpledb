@@ -24,22 +24,34 @@ func TestManager(t *testing.T) {
 	blockZero := file.NewBlockID(fName, 0)
 	blockOne := file.NewBlockID(fName, 1)
 
+	index, err := m.GetIndex(blockZero)
+	require.NoError(t, err)
+	require.Equal(t, 0, index)
+
 	// test writing to page 0
 	testWrite(t, blockZero, "aaaabbbb")
 	testRead(t, blockZero, "aaaabbbb")
 	testContents(t, "aaaabbbb")
+
+	index, err = m.GetIndex(blockZero)
+	require.NoError(t, err)
+	require.Equal(t, 1, index)
 
 	// test writing to page 1
 	testWrite(t, blockOne, "ccccdddd")
 	testRead(t, blockOne, "ccccdddd")
 	testContents(t, "aaaabbbbccccdddd")
 
+	index, err = m.GetIndex(blockZero)
+	require.NoError(t, err)
+	require.Equal(t, 2, index)
+
 	// test overwriting page 0
 	testWrite(t, blockZero, "eeeeffff")
 	testRead(t, blockZero, "eeeeffff")
 	testContents(t, "eeeeffffccccdddd")
 
-	err := m.Close()
+	err = m.Close()
 	require.NoError(t, err)
 }
 
